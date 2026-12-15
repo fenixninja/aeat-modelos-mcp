@@ -1,0 +1,51 @@
+{
+  "name": "aeat-modelos-mcp",
+  "version": "1.0.0",
+  "description": "Servidor MCP 100% local y determinista para modelos fiscales de la AEAT (303, 111, 115, 130, 202, 347, 349, 390), SII, validadores de NIF/NIE/CIF/IBAN español y Servicio REST oficial de Pago de Tributos IBAN (OpenAPI + 34 códigos de error): 10 tools, 5 resources y 2 prompts.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "aeat-modelos-mcp": "dist/index.js"
+  },
+  "homepage": "https://github.com/fenixninja/aeat-modelos-mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fenixninja/aeat-modelos-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fenixninja/aeat-modelos-mcp/issues"
+  },
+  "files": [
+    "dist",
+    "data",
+    "schemas",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node18 --banner:js='#!/usr/bin/env node\nimport { createRequire } from \"module\"; const require = createRequire(import.meta.url);' --outfile=dist/index.js && chmod +x dist/index.js",
+    "start": "node dist/index.js",
+    "test": "node test/smoke.mjs",
+    "check-updates": "node scripts/check-aeat-updates.mjs",
+    "check-updates:init": "node scripts/check-aeat-updates.mjs --init"
+  },
+  "keywords": [
+    "mcp",
+    "aeat",
+    "modelos-fiscales",
+    "modelo-303",
+    "modelo-111",
+    "modelo-130",
+    "sii",
+    "spain-tax",
+    "iban",
+    "fenix-ninja"
+  ],
+  "author": "fenix.ninja",
+  "license": "MIT",
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "esbuild": "^0.25.0",
+    "zod": "^3.24.0"
+  }
+}

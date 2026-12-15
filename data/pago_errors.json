@@ -1,0 +1,177 @@
+{
+  "source": "AEAT ErroresServicioPago.xlsx (Pago de Autoliquidaciones mediante cargo en cuenta IBAN)",
+  "url": "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Pago_impuestos/ErroresServicioPago.xlsx",
+  "total_errors": 34,
+  "errors": [
+    {
+      "code": "401",
+      "description": "Error al parsear el fichero Json.",
+      "extra": ""
+    },
+    {
+      "code": "402",
+      "description": "Campo operación vacío o erróneo.",
+      "extra": ""
+    },
+    {
+      "code": "403",
+      "description": "Campo ingreso vacío o erróneo.",
+      "extra": ""
+    },
+    {
+      "code": "404",
+      "description": "Campo declaración vacío o erróneo.",
+      "extra": ""
+    },
+    {
+      "code": "405",
+      "description": "Campo obligadoTributario vacío o erróneo.",
+      "extra": ""
+    },
+    {
+      "code": "500",
+      "description": "Modelo no informado. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "501",
+      "description": "Modelo [%s] con longitud incorrecta. Debe tener tres caracteres.",
+      "extra": ""
+    },
+    {
+      "code": "502",
+      "description": "Nombre y Apellidos no informados. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "503",
+      "description": "Nombre [%s] con longitud incorrecta.",
+      "extra": ""
+    },
+    {
+      "code": "504",
+      "description": "NIF no informado. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "505",
+      "description": "NIF [%s] con longitud incorrecta. Debe tener nueve caracteres.",
+      "extra": ""
+    },
+    {
+      "code": "506",
+      "description": "IBAN [%s] con formato incorrecto.",
+      "extra": ""
+    },
+    {
+      "code": "507",
+      "description": "Ejercicio no informado. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "508",
+      "description": "Ejercicio [%d] incorrecto. Debe estar en el rango [2000,2999].",
+      "extra": ""
+    },
+    {
+      "code": "509",
+      "description": "El ejercicio debe ser númerico.",
+      "extra": ""
+    },
+    {
+      "code": "510",
+      "description": "Periodo no informado. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "511",
+      "description": "Código de período [%s] inválido.",
+      "extra": ""
+    },
+    {
+      "code": "512",
+      "description": "Tipo de operación inválido.",
+      "extra": ""
+    },
+    {
+      "code": "513",
+      "description": "Tipo de operación no informado. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "514",
+      "description": "Importe no informado. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "515",
+      "description": "Importe [%s] con formato incorrecto. Debe ser \\\\d{15}.\\\\d{2}.",
+      "extra": ""
+    },
+    {
+      "code": "516",
+      "description": "Resultado no informado. Es obligatorio con los modelos 100 y 102.",
+      "extra": ""
+    },
+    {
+      "code": "517",
+      "description": "Resultado [%s] con formato incorrecto. Debe ser \\\\d{15}.\\\\d{2}.",
+      "extra": ""
+    },
+    {
+      "code": "518",
+      "description": "IBAN no informado. Es obligatorio.",
+      "extra": ""
+    },
+    {
+      "code": "519",
+      "description": "Fraccionamiento no informado. Es obligatorio con el modelo 100.",
+      "extra": ""
+    },
+    {
+      "code": "520",
+      "description": "Fraccionamiento inválido. Debe ser S o N.",
+      "extra": ""
+    },
+    {
+      "code": "521",
+      "description": "Importe o resultado incorrecto. El importe debe ser el 60% del resultado.",
+      "extra": ""
+    },
+    {
+      "code": "522",
+      "description": "Importe o resultado incorrecto. El importe debe ser el 40% del resultado.",
+      "extra": ""
+    },
+    {
+      "code": "523",
+      "description": "El importe y el resultado deben tener el mismo valor.",
+      "extra": ""
+    },
+    {
+      "code": "524",
+      "description": "El nombre contiene caracteres no válidos.",
+      "extra": ""
+    },
+    {
+      "code": "525",
+      "description": "Fraccionamiento inválido. Para el modelo 102 debe ser S.",
+      "extra": ""
+    },
+    {
+      "code": "601",
+      "description": "Error del servicio AEAT. Detalles: + código y descripción de los errores de Pasarela AEAT",
+      "extra": ""
+    },
+    {
+      "code": "602",
+      "description": "Error del servicio de la Entidad Colaboradora. Detalles: + código y descripción de los errores de Pasarela AEAT",
+      "extra": ""
+    },
+    {
+      "code": "999",
+      "description": "Error técnico. %Detalle del error%",
+      "extra": ""
+    }
+  ]
+}

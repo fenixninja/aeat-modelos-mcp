@@ -1,0 +1,32 @@
+{
+  "updated_at": "2026-12-15T00:30:46.244Z",
+  "sources": [
+    {
+      "id": "aeat_pago_openapi_yaml",
+      "label": "AEAT Pago de Tributos REST — OpenAPI (PagoAutoliquidacionesIBAN.yaml)",
+      "url": "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Pago_impuestos/PagoAutoliquidacionesIBAN.yaml",
+      "bytes": 18478,
+      "sha256": "51f6a69031dc109e3da731e223fd4cfc1090c8847cb9203ffc1dfa7fa60cca31",
+      "last_modified": "Tue, 23 May 2023 11:12:58 GMT",
+      "checked_at": "2026-12-15T00:30:45.735Z"
+    },
+    {
+      "id": "aeat_pago_errores_xlsx",
+      "label": "AEAT Pago de Tributos REST — Códigos de error (ErroresServicioPago.xlsx)",
+      "url": "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Pago_impuestos/ErroresServicioPago.xlsx",
+      "bytes": 10250,
+      "sha256": "da2e7f263a750a3075e37e6b844219487e6134e2c1155f61c0a976664f74b32e",
+      "last_modified": "Thu, 24 Jun 2021 13:07:21 GMT",
+      "checked_at": "2026-12-15T00:30:45.830Z"
+    },
+    {
+      "id": "aeat_pago_rest_pdf",
+      "label": "AEAT Pago de Tributos REST — Descripción técnica (PagoImpuestosServiciosREST.pdf)",
+      "url": "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Pago_impuestos/PagoImpuestosServiciosREST.pdf",
+      "bytes": 390296,
+      "sha256": "2e76d75e3462fa0bbc89050e08b9677ddda2a3e2a52ca22d45799bfd5389691c",
+      "last_modified": "Tue, 23 May 2023 11:12:59 GMT",
+      "checked_at": "2026-12-15T00:30:46.244Z"
+    }
+  ]
+}

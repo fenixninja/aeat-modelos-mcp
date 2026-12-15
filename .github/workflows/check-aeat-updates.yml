@@ -1,0 +1,54 @@
+name: Check AEAT Pago REST Updates
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-aeat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check official AEAT sources
+        id: check
+        continue-on-error: true
+        run: |
+          node scripts/check-aeat-updates.mjs --report aeat-update-report.md
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+      - name: Open GitHub Issue if changes detected
+        if: steps.check.outputs.exit_code == '2'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("node:fs");
+            const body = fs.readFileSync("aeat-update-report.md", "utf-8");
+            const title = "AEAT Docs Update Detected (Modelos / Pago REST IBAN)";
+            const openIssues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+            });
+            const alreadyOpen = openIssues.data.find((i) => i.title === title);
+            if (alreadyOpen) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: alreadyOpen.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }

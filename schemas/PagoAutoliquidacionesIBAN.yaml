@@ -1,0 +1,565 @@
+openapi: "3.0.0"
+info:
+  description: "OpenAPI 3.0 de Pasarela de Pagos. Permite pagos y consulta de pagos de autoliquidaciones"
+  version: "1.0.0"
+  title: "NRC Online"
+  termsOfService: "https://sede.agenciatributaria.gob.es"
+  contact: 
+    email: "catentidades@correo.aeat.es"
+servers:
+  - url: https://{environment}/wlpl/OVPP-PAGO/servicios
+    variables:
+      environment:
+        default: www1.agenciatributaria.gob.es    # Produccion
+        enum:
+          - www1.agenciatributaria.gob.es         # Entorno de Produccion
+          - prewww1.aeat.es                       # Entorno de Pruebas
+tags: 
+- name: "Pago de Autoliquidaciones"
+  description: "El ordenante del pago es el usuario autenticado y ademas debe ser titular de la cuenta facilitada"
+  externalDocs:
+    description: "Doc. adicional"
+    url: "https://sede.agenciatributaria.gob.es"
+- name: "Consulta de pago de Autoliquidaciones"
+  description: "El usuario autenticado debe ser el usuario que ordeno el pago"
+  externalDocs:
+    description: "Doc. adicional"
+    url: "https://sede.agenciatributaria.gob.es"
+paths:
+  /AutoliquidacionesREST/pago:
+    post:
+      tags:
+        - Pago y consulta de pago de Autoliquidacion con IBAN
+      summary: Pago Autoliquidacion con IBAN. Por defecto usa ISO-8859-1 como charset para interpretar los datos de entrada
+      parameters:
+        - in: header
+          name: Content-Type
+          schema: 
+            type: string
+          required: false
+          description: Cabecera que indica el tipo de datos y juego de caracteres en que se ha codificado la peticion. Por defecto tendr� el valor application/json; charset=ISO-8859-1
+      requestBody:
+        description: Datos de la autoliquidacion, obligado y forma de pago 
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/datosPagoAutoliquidacion'
+            examples:
+                pagoFraccionado:
+                  summary: "Ejemplo de pago Autoliquidacion con IBAN. Pago fraccionado (solo posible en modelo 100). El importe es igual al 60% del resultado."
+                  value:
+                    operacion:
+                      tipo: alta
+                    declaracion:
+                      modelo: "100"
+                      ejercicio: 2020
+                      periodo: "0A"
+                      resultado: "123.45"
+                      fracciona: "S"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "74.07"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+                pagoNoFraccionado:
+                  summary: "Ejemplo de pago Autoliquidacion con IBAN. Pago no fraccionado. No es necesario indicar campos resultado ni fracciona"
+                  value:
+                    operacion:
+                      tipo: alta
+                    declaracion:
+                      modelo: "100"
+                      ejercicio: 2020
+                      periodo: "0A"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "123.45"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+                pagoModeloCualquiera:
+                  summary: "Ejemplo de pago Autoliquidacion con IBAN"
+                  value:
+                    operacion:
+                      tipo: alta
+                    declaracion:
+                      modelo: "111"
+                      ejercicio: 2020
+                      periodo: "01"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "123.45"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+                consultaPagoModeloCualquiera:
+                  summary: "Ejemplo de consulta de pago Autoliquidacion con IBAN"
+                  value:
+                    operacion:
+                      tipo: consulta
+                    declaracion:
+                      modelo: "111"
+                      ejercicio: 2020
+                      periodo: "01"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "123.45"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+      responses:
+        '200':
+          description: Operacion correcta. Datos de la operacion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/objetoNRC'
+              examples:
+                generacionCorrecta:
+                  value:
+                    nrc: "1234567890123456789012"
+        '404':
+          description: Pago no localizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago no encontrado"
+                  value:
+                    codigo: 1
+                    descripcion: "No se han encontrado un pago que se corresponda con los datos enviados"
+
+        '417':
+          description: Error en los datos de entrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago erronea"
+                  value:
+                    codigo: 1
+                    descripcion: "Datos de entrada incorrectos"
+        '500':
+          description: Error en la realizacion o consulta del pago
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago erroneo por problema en la operativa"
+                  value:
+                    codigo: 2
+                    descripcion: "Error procesando la peticion. Detalles..."
+  /LiquidacionesREST/pago:
+    post:
+      tags:
+        - Pago y consulta de pago de Liquidacion con IBAN
+      summary: Pago Liquidacion con IBAN. Por defecto usa ISO-8859-1 como charset para interpretar los datos de entrada
+      parameters:
+        - in: header
+          name: Content-Type
+          schema: 
+            type: string
+          required: false
+          description: Cabecera que indica el tipo de datos y juego de caracteres en que se ha codificado la peticion. Por defecto tendra el valor application/json; charset=ISO-8859-1
+      requestBody:
+        description: Datos de la Liquidacion, obligado y forma de pago 
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/datosPagoLiquidacion'
+            examples:
+                pagoLiquidacion:
+                  summary: "Ejemplo de pago Liquidacion con IBAN"
+                  value:
+                    operacion:
+                      tipo: alta
+                    liquidacion:
+                      modelo: "002"
+                      justificante: "123456789012X"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "123.45"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+                consultaPagoLiquidacion:
+                  summary: "Ejemplo de consulta de pago Liquidacion con IBAN"
+                  value:
+                    operacion:
+                      tipo: consulta
+                    liquidacion:
+                      modelo: "002"
+                      justificante: "123456789012X"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "123.45"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+      responses:
+        '200':
+          description: Operacion correcta. Datos de la operacion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/objetoNRC'
+              examples:
+                generacionCorrecta:
+                  value:
+                    nrc: "1234567890123456789012"
+        '404':
+          description: Pago no localizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago no encontrado"
+                  value:
+                    codigo: 1
+                    descripcion: "No se han encontrado un pago que se corresponda con los datos enviados"
+
+        '417':
+          description: Error en los datos de entrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago erronea"
+                  value:
+                    codigo: 1
+                    descripcion: "Datos de entrada incorrectos"
+        '500':
+          description: Error en la realizacion o consulta del pago
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago erroneo por problema en la operativa"
+                  value:
+                    codigo: 2
+                    descripcion: "Error procesando la peticion. Detalles..."
+
+  /TasasREST/pago:
+    post:
+      tags:
+        - Pago y consulta de pago de Tasa con IBAN
+      summary: Pago Tasa con IBAN. Por defecto usa ISO-8859-1 como charset para interpretar los datos de entrada
+      parameters:
+        - in: header
+          name: Content-Type
+          schema: 
+            type: string
+          required: false
+          description: Cabecera que indica el tipo de datos y juego de caracteres en que se ha codificado la peticion. Por defecto tendra el valor application/json; charset=ISO-8859-1
+      requestBody:
+        description: Datos de la Tasa, obligado y forma de pago 
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/datosPagoTasa'
+            examples:
+                pagoTasa:
+                  summary: "Ejemplo de pago Tasa con IBAN"
+                  value:
+                    operacion:
+                      tipo: alta
+                    tasa:
+                      justificante: "123456789012X"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "123.45"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+                consultaPagoLiquidacion:
+                  summary: "Ejemplo de consulta de pago Tasa con IBAN"
+                  value:
+                    operacion:
+                      tipo: consulta
+                    tasa:
+                      justificante: "123456789012X"
+                    obligadoTributario:
+                      nif: "12345678Z"
+                      nombre: "Garcia Garcia Jose Miguel"
+                    ingreso:
+                      importe: "123.45"
+                      iban: "ESXXXXXXXXXXXXXXXXXXXXXX"
+      responses:
+        '200':
+          description: Operacion correcta. Datos de la operacion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/objetoNRC'
+              examples:
+                generacionCorrecta:
+                  value:
+                    nrc: "1234567890123456789012"
+        '404':
+          description: Pago no localizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago no encontrado"
+                  value:
+                    codigo: 1
+                    descripcion: "No se han encontrado un pago que se corresponda con los datos enviados"
+
+        '417':
+          description: Error en los datos de entrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago erronea"
+                  value:
+                    codigo: 1
+                    descripcion: "Datos de entrada incorrectos"
+        '500':
+          description: Error en la realizacion o consulta del pago
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+              examples:
+                generacionError:
+                  summary: "Respuesta de pago erroneo por problema en la operativa"
+                  value:
+                    codigo: 2
+                    descripcion: "Error procesando la peticion. Detalles..."
+
+
+                
+components:
+  schemas:
+    modelo:
+      type: string
+      minLength: 3
+      maxLength: 3
+      example: "303"
+    ejercicio:
+      type: number
+      minimum: 2000
+      maximum: 2999
+      example: 2020
+    periodo:
+          type: string
+          enum:
+          - "0A"
+          - "1P"
+          - "2P"
+          - "3P"
+          - "1T"
+          - "2T"
+          - "3T"
+          - "4T"
+          - "01"
+          - "02"
+          - "03"
+          - "04"
+          - "05"
+          - "06"
+          - "07"
+          - "08"
+          - "09"
+          - "10"
+          - "11"
+          - "12"
+          example: "1T"
+    justificante:
+      type: string
+      minLength: 13
+      maxLength: 13
+      example: "123456789012X"
+    nif:
+      type: string
+      minLength: 9
+      maxLength: 9
+      example: "99999999R"
+    nombre:
+      type: string
+      minLength: 4
+      maxLength: 40
+      example: "Garcia Garcia Jose Miguel"      
+    importe:
+      type: string
+      pattern: ^\d{1,15}\.\d{2}$ 
+      example: "139.78"
+    fracciona:
+      type: string
+      enum:
+        - "S"
+        - "N"
+    tipoOperacion:
+      type: string
+      enum:
+        - "alta"
+        - "consulta"
+    iban:
+      type: string
+      minLength: 24
+      maxLength: 24
+      pattern: ^ES\d{22}$
+      example: "ES0000000000000000000000"
+    nrc:
+      type: string
+      minLength: 22
+      maxLength: 22
+      example: "3034567890123456789012"
+    objetoNRC:
+      type: object
+      required:
+        - "nrc"
+      properties:
+        nrc: 
+          $ref: '#/components/schemas/nrc'
+    codigo:
+      type: number
+      format: integer
+      example: 0
+    descripcion:
+      type: string
+      maxLength: 255
+      example: "Operacion correcta"
+    operacion:
+      type: object
+      required:
+        - "tipo"
+      properties:
+        tipo:
+          $ref: '#/components/schemas/tipoOperacion'
+    declaracion:
+      type: object
+      required:
+        - "modelo"
+        - "ejercicio"
+        - "periodo"
+      properties:
+        modelo:
+          $ref: '#/components/schemas/modelo'
+        ejercicio:
+          $ref: '#/components/schemas/ejercicio'
+        periodo:
+          $ref: '#/components/schemas/periodo'
+        resultado:
+          $ref: '#/components/schemas/importe'
+        fracciona:
+          $ref: '#/components/schemas/fracciona'
+    liquidacion:
+      type: object
+      required:
+        - "modelo"
+        - "justificante"
+      properties:
+        modelo:
+          $ref: '#/components/schemas/modelo'
+        justificante:
+          $ref: '#/components/schemas/justificante'
+    tasa:
+      type: object
+      required:
+        - "justificante"
+      properties:
+        justificante:
+          $ref: '#/components/schemas/justificante'
+    obligado:
+      type: object
+      required:
+        - "nif"
+        - "nombre"
+      properties:
+        nif:
+          $ref: '#/components/schemas/nif'
+        nombre:
+          $ref: '#/components/schemas/nombre'
+    ingreso:
+      type: object
+      required:
+        - "importe"
+        - "iban"
+      properties:
+        importe:
+          $ref: '#/components/schemas/importe'
+        iban:
+          $ref: '#/components/schemas/iban'
+    datosPagoAutoliquidacion:
+      type: object
+      required:
+        - "operacion"
+        - "declaracion"
+        - "obligadoTributario"
+        - "ingreso"        
+      properties:
+        operacion:
+          $ref: '#/components/schemas/operacion'
+        declaracion:
+          $ref: '#/components/schemas/declaracion'
+        obligadoTributario:
+          $ref: '#/components/schemas/obligado'
+        ingreso:
+          $ref: '#/components/schemas/ingreso'
+    datosPagoLiquidacion:
+      type: object
+      required:
+        - "operacion"
+        - "liquidacion"
+        - "obligadoTributario"
+        - "ingreso"        
+      properties:
+        operacion:
+          $ref: '#/components/schemas/operacion'
+        liquidacion:
+          $ref: '#/components/schemas/liquidacion'
+        obligadoTributario:
+          $ref: '#/components/schemas/obligado'
+        ingreso:
+          $ref: '#/components/schemas/ingreso'
+    datosPagoTasa:
+      type: object
+      required:
+        - "operacion"
+        - "tasa"
+        - "obligadoTributario"
+        - "ingreso"        
+      properties:
+        operacion:
+          $ref: '#/components/schemas/operacion'
+        tasa:
+          $ref: '#/components/schemas/tasa'
+        obligadoTributario:
+          $ref: '#/components/schemas/obligado'
+        ingreso:
+          $ref: '#/components/schemas/ingreso'
+    error:
+      type: object
+      required:
+        - "codigo"
+        - "descripcion"
+      properties:
+        codigo:
+          $ref: '#/components/schemas/codigo'
+        descripcion:
+          $ref: '#/components/schemas/descripcion'
+externalDocs:
+  description: "Documentacion adicional EEDD"
+  url: "http://swagger.io"
