@@ -527,3 +527,160 @@ export function calculateModel202(input: {
         : "SIN INGRESO (base <= 0).",
   };
 }
+
+export const PRES_DIRECTA_SUPPORTED_MODELS = [
+  "005", "030", "036", "100", "111", "115", "117", "123", "124", "126", "128",
+  "130", "131", "151", "200", "202", "210", "211", "213", "216", "222", "232",
+  "237", "242", "303", "308", "309", "319", "322", "353", "390", "490", "576",
+  "604", "695", "696", "714", "780", "781", "792", "793", "VEG", "20A", "22A",
+];
+
+export const SERV_VALI_SUPPORTED_MODELS = [
+  "100", "111", "115", "117", "123", "124", "126", "128", "130", "131", "151",
+  "200", "202", "210", "211", "213", "216", "222", "232", "237", "242", "303",
+  "308", "309", "319", "322", "353", "390", "490", "576", "604", "695", "696",
+  "714", "780", "781", "792", "793", "20A", "22A",
+];
+
+export const TGVI_INFORMATIVAS_MODELS = ["180", "190", "193", "198", "347", "349", "720", "721"];
+
+export function getPresentacionDirectaSpec(model?: string) {
+  const m = model ? model.trim().toUpperCase() : undefined;
+  const modelCheck = m
+    ? {
+        model: m,
+        supported_in_presentacion_directa: PRES_DIRECTA_SUPPORTED_MODELS.includes(m),
+        supported_in_validacion_impresion: SERV_VALI_SUPPORTED_MODELS.includes(m),
+        uses_tgvi_instead: TGVI_INFORMATIVAS_MODELS.includes(m),
+        note: TGVI_INFORMATIVAS_MODELS.includes(m)
+          ? `El modelo ${m} es una Declaración Informativa: NO se envía por PresBasicaDos/ServValiDos, sino a través del sistema TGVI de la AEAT.`
+          : PRES_DIRECTA_SUPPORTED_MODELS.includes(m)
+            ? `El modelo ${m} SÍ está soportado por Presentación Directa (PresBasicaDos).`
+            : `El modelo ${m} no figura en la lista estándar de PresBasicaDos (v30).`,
+      }
+    : undefined;
+
+  return {
+    source: "AEAT EspecificacionesServiciosDeclaracionesAEAT_ES.pdf (Versión 30)",
+    authentication:
+      "Firma No Criptográfica: conexión HTTPS POST con autenticación mutua TLS (mTLS) usando certificado electrónico cualificado (del obligado tributario o Colaborador Social). No se firma el contenido del fichero.",
+    headers: {
+      "Content-Type": "application/json;charset=UTF-8",
+    },
+    endpoints: {
+      presentacion_directa_prod: "https://www1.agenciatributaria.gob.es/wlpl/PFTW-PICW/PresBasicaDos",
+      presentacion_directa_preprod: "https://prewww1.aeat.es/wlpl/PFTW-PICW/PresBasicaDos",
+      validacion_impresion_prod: "https://www2.agenciatributaria.gob.es/wlpl/PFTW-PICW/ServValiDos",
+      validacion_impresion_preprod: "https://prewww2.aeat.es/wlpl/PFTW-PICW/ServValiDos",
+      consulta_declaraciones_prod: "https://www1.agenciatributaria.gob.es/wlpl/SCEJ-MANT/ConsultaExt",
+    },
+    end_to_end_flow: [
+      "1. Calcular autoliquidación y generar el fichero de texto plano con formato oficial BOE (sin caracteres CRLF).",
+      "2. (Recomendado) Validar previamente contra `ServValiDos` para detectar errores o generar borrador PDF.",
+      "3. Si el resultado es a ingresar (y no domiciliado), obtener NRC (22 chars) llamando a `/AutoliquidacionesREST/pago` (`PagoAutoliquidacionesIBAN`).",
+      "4. Enviar JSON `{ MODELO, EJERCICIO, PERIODO, NRC, F01 }` a `PresBasicaDos` con mTLS → recibir `csv`, `justificante`, `expediente` y `urlPdf`.",
+    ],
+    certificate_architectures_for_saas: [
+      {
+        mode: "sin_custodia_local",
+        risk: "bajo",
+        description:
+          "El SaaS genera y valida el fichero BOE; el usuario presenta desde su navegador / AutoFirma con su propio certificado FNMT/representante. Cero custodia de claves.",
+      },
+      {
+        mode: "colaborador_social",
+        risk: "bajo_medio",
+        description:
+          "El SaaS o asesoría adherida al Convenio de Colaboración Social presenta con su propio certificado tras autorización/apoderamiento del cliente.",
+      },
+      {
+        mode: "custodia_certificado_cliente",
+        risk: "alto",
+        description:
+          "El cliente sube su .p12/.pfx para presentación 1-clic. Requiere cifrado KMS/HSM por tenant, auditoría y mandato expreso (eIDAS / RGPD).",
+      },
+    ],
+    supported_models_presentacion: PRES_DIRECTA_SUPPORTED_MODELS,
+    supported_models_validacion: SERV_VALI_SUPPORTED_MODELS,
+    model_check: modelCheck,
+  };
+}
+
+export function buildPresentacionDirectaPayload(input: {
+  service: "presentacion" | "validacion";
+  environment?: "production" | "preproduction";
+  modelo: string;
+  ejercicio: string;
+  periodo: string;
+  f01_raw: string;
+  nrc?: string;
+}) {
+  const env = input.environment ?? "preproduction";
+  const modelo = input.modelo.trim().toUpperCase();
+  const ejercicio = input.ejercicio.trim();
+  const periodo = input.periodo.trim().toUpperCase();
+  const cleanedF01 = input.f01_raw.replace(/\r?\n/g, "");
+  const nrc = input.nrc ? input.nrc.trim().toUpperCase() : "";
+
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (input.service === "presentacion" && !PRES_DIRECTA_SUPPORTED_MODELS.includes(modelo)) {
+    errors.push(
+      TGVI_INFORMATIVAS_MODELS.includes(modelo)
+        ? `Modelo '${modelo}' es una Declaración Informativa: debe presentarse vía TGVI, no mediante PresBasicaDos.`
+        : `Modelo '${modelo}' no está en el listado oficial soportado por PresBasicaDos (v30).`
+    );
+  }
+  if (input.service === "validacion" && !SERV_VALI_SUPPORTED_MODELS.includes(modelo)) {
+    errors.push(`Modelo '${modelo}' no está soportado por ServValiDos (v30).`);
+  }
+  if (!/^\d{4}$/.test(ejercicio)) {
+    errors.push(`EJERCICIO ('${ejercicio}') debe tener 4 dígitos (YYYY).`);
+  }
+  if (periodo && !/^(0[1-9]|1[0-2]|[1-4]T|0A|1P|2P|3P)$/.test(periodo)) {
+    warnings.push(`PERIODO ('${periodo}') no sigue los códigos habituales (1T..4T, 01..12, 0A, 1P..3P).`);
+  }
+  if (!cleanedF01) {
+    errors.push("F01 (contenido del fichero BOE) no puede estar vacío.");
+  }
+  if (cleanedF01 !== input.f01_raw) {
+    warnings.push("Se han eliminado automáticamente saltos de línea CRLF/LF de F01 según especificación AEAT v30.");
+  }
+  if (nrc && nrc.length !== 22) {
+    errors.push(`NRC ('${nrc}') debe tener exactamente 22 caracteres (recibidos: ${nrc.length}).`);
+  }
+
+  const endpoint =
+    input.service === "presentacion"
+      ? env === "production"
+        ? "https://www1.agenciatributaria.gob.es/wlpl/PFTW-PICW/PresBasicaDos"
+        : "https://prewww1.aeat.es/wlpl/PFTW-PICW/PresBasicaDos"
+      : env === "production"
+        ? "https://www2.agenciatributaria.gob.es/wlpl/PFTW-PICW/ServValiDos"
+        : "https://prewww2.aeat.es/wlpl/PFTW-PICW/ServValiDos";
+
+  const payload: Record<string, string> = {
+    MODELO: modelo,
+    EJERCICIO: ejercicio,
+    PERIODO: periodo,
+    F01: cleanedF01,
+  };
+  if (input.service === "presentacion" && nrc) {
+    payload.NRC = nrc;
+  }
+
+  return {
+    valid: errors.length === 0,
+    service: input.service,
+    environment: env,
+    method: "POST",
+    endpoint,
+    headers: {
+      "Content-Type": "application/json;charset=UTF-8",
+    },
+    payload,
+    errors,
+    warnings,
+  };
+}

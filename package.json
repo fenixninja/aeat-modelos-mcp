@@ -1,7 +1,7 @@
 {
   "name": "aeat-modelos-mcp",
-  "version": "1.0.0",
-  "description": "Servidor MCP 100% local y determinista para modelos fiscales de la AEAT (303, 111, 115, 130, 202, 347, 349, 390), SII, validadores de NIF/NIE/CIF/IBAN español y Servicio REST oficial de Pago de Tributos IBAN (OpenAPI + 34 códigos de error): 10 tools, 5 resources y 2 prompts.",
+  "version": "1.1.0",
+  "description": "Servidor MCP 100% local y determinista para modelos fiscales AEAT (303, 111, 115, 130, 202, 347, 349, 390), SII, validadores NIF/CIF/IBAN, Pago de Tributos REST IBAN (OpenAPI + 34 errores) y Presentación Directa / Validación previa (PresBasicaDos / ServValiDos v30): 12 tools, 6 resources y 2 prompts.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {

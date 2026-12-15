@@ -54,13 +54,13 @@ try {
   assert.equal(init.serverInfo.name, "aeat-modelos-mcp");
 
   const tools = await rpc("tools/list");
-  assert.equal(tools.tools.length, 10, `Expected 10 tools, got ${tools.tools.length}`);
+  assert.equal(tools.tools.length, 12, `Expected 12 tools, got ${tools.tools.length}`);
 
   const prompts = await rpc("prompts/list");
   assert.equal(prompts.prompts.length, 2, `Expected 2 prompts, got ${prompts.prompts.length}`);
 
   const resources = await rpc("resources/list");
-  assert.equal(resources.resources.length, 5, `Expected 5 resources, got ${resources.resources.length}`);
+  assert.equal(resources.resources.length, 6, `Expected 6 resources, got ${resources.resources.length}`);
 
   // Validate DNI/NIF
   const nifRes = await rpc("tools/call", {
@@ -103,6 +103,28 @@ try {
     arguments: {},
   });
   assert.equal(JSON.parse(specRes.content[0].text).paths.length, 3);
+
+  // Test Presentación Directa spec & payload builder
+  const pdSpecRes = await rpc("tools/call", {
+    name: "get_presentacion_directa_spec",
+    arguments: { model: "303" },
+  });
+  assert.equal(JSON.parse(pdSpecRes.content[0].text).model_check.supported_in_presentacion_directa, true);
+
+  const pdPayloadRes = await rpc("tools/call", {
+    name: "build_presentacion_directa_payload",
+    arguments: {
+      service: "validacion",
+      environment: "preproduction",
+      modelo: "303",
+      ejercicio: "2026",
+      periodo: "1T",
+      f01_raw: "<T30301000>TEST\r\nLINE2</T30301000>",
+    },
+  });
+  const pdPayloadJson = JSON.parse(pdPayloadRes.content[0].text);
+  assert.equal(pdPayloadJson.valid, true);
+  assert.ok(!pdPayloadJson.payload.F01.includes("\n"));
 
   console.log(
     `[PASS] aeat-modelos-mcp v${init.serverInfo.version}: ${tools.tools.length} tools, ${prompts.prompts.length} prompts, ${resources.resources.length} resources verified.`

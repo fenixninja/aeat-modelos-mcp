@@ -21972,6 +21972,201 @@ function calculateModel202(input) {
     action: resultado > 0 ? `A INGRESAR: ${resultado.toFixed(2)} \u20AC (modalidad ${modalidad}).` : "SIN INGRESO (base <= 0)."
   };
 }
+var PRES_DIRECTA_SUPPORTED_MODELS = [
+  "005",
+  "030",
+  "036",
+  "100",
+  "111",
+  "115",
+  "117",
+  "123",
+  "124",
+  "126",
+  "128",
+  "130",
+  "131",
+  "151",
+  "200",
+  "202",
+  "210",
+  "211",
+  "213",
+  "216",
+  "222",
+  "232",
+  "237",
+  "242",
+  "303",
+  "308",
+  "309",
+  "319",
+  "322",
+  "353",
+  "390",
+  "490",
+  "576",
+  "604",
+  "695",
+  "696",
+  "714",
+  "780",
+  "781",
+  "792",
+  "793",
+  "VEG",
+  "20A",
+  "22A"
+];
+var SERV_VALI_SUPPORTED_MODELS = [
+  "100",
+  "111",
+  "115",
+  "117",
+  "123",
+  "124",
+  "126",
+  "128",
+  "130",
+  "131",
+  "151",
+  "200",
+  "202",
+  "210",
+  "211",
+  "213",
+  "216",
+  "222",
+  "232",
+  "237",
+  "242",
+  "303",
+  "308",
+  "309",
+  "319",
+  "322",
+  "353",
+  "390",
+  "490",
+  "576",
+  "604",
+  "695",
+  "696",
+  "714",
+  "780",
+  "781",
+  "792",
+  "793",
+  "20A",
+  "22A"
+];
+var TGVI_INFORMATIVAS_MODELS = ["180", "190", "193", "198", "347", "349", "720", "721"];
+function getPresentacionDirectaSpec(model) {
+  const m = model ? model.trim().toUpperCase() : void 0;
+  const modelCheck = m ? {
+    model: m,
+    supported_in_presentacion_directa: PRES_DIRECTA_SUPPORTED_MODELS.includes(m),
+    supported_in_validacion_impresion: SERV_VALI_SUPPORTED_MODELS.includes(m),
+    uses_tgvi_instead: TGVI_INFORMATIVAS_MODELS.includes(m),
+    note: TGVI_INFORMATIVAS_MODELS.includes(m) ? `El modelo ${m} es una Declaraci\xF3n Informativa: NO se env\xEDa por PresBasicaDos/ServValiDos, sino a trav\xE9s del sistema TGVI de la AEAT.` : PRES_DIRECTA_SUPPORTED_MODELS.includes(m) ? `El modelo ${m} S\xCD est\xE1 soportado por Presentaci\xF3n Directa (PresBasicaDos).` : `El modelo ${m} no figura en la lista est\xE1ndar de PresBasicaDos (v30).`
+  } : void 0;
+  return {
+    source: "AEAT EspecificacionesServiciosDeclaracionesAEAT_ES.pdf (Versi\xF3n 30)",
+    authentication: "Firma No Criptogr\xE1fica: conexi\xF3n HTTPS POST con autenticaci\xF3n mutua TLS (mTLS) usando certificado electr\xF3nico cualificado (del obligado tributario o Colaborador Social). No se firma el contenido del fichero.",
+    headers: {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    endpoints: {
+      presentacion_directa_prod: "https://www1.agenciatributaria.gob.es/wlpl/PFTW-PICW/PresBasicaDos",
+      presentacion_directa_preprod: "https://prewww1.aeat.es/wlpl/PFTW-PICW/PresBasicaDos",
+      validacion_impresion_prod: "https://www2.agenciatributaria.gob.es/wlpl/PFTW-PICW/ServValiDos",
+      validacion_impresion_preprod: "https://prewww2.aeat.es/wlpl/PFTW-PICW/ServValiDos",
+      consulta_declaraciones_prod: "https://www1.agenciatributaria.gob.es/wlpl/SCEJ-MANT/ConsultaExt"
+    },
+    end_to_end_flow: [
+      "1. Calcular autoliquidaci\xF3n y generar el fichero de texto plano con formato oficial BOE (sin caracteres CRLF).",
+      "2. (Recomendado) Validar previamente contra `ServValiDos` para detectar errores o generar borrador PDF.",
+      "3. Si el resultado es a ingresar (y no domiciliado), obtener NRC (22 chars) llamando a `/AutoliquidacionesREST/pago` (`PagoAutoliquidacionesIBAN`).",
+      "4. Enviar JSON `{ MODELO, EJERCICIO, PERIODO, NRC, F01 }` a `PresBasicaDos` con mTLS \u2192 recibir `csv`, `justificante`, `expediente` y `urlPdf`."
+    ],
+    certificate_architectures_for_saas: [
+      {
+        mode: "sin_custodia_local",
+        risk: "bajo",
+        description: "El SaaS genera y valida el fichero BOE; el usuario presenta desde su navegador / AutoFirma con su propio certificado FNMT/representante. Cero custodia de claves."
+      },
+      {
+        mode: "colaborador_social",
+        risk: "bajo_medio",
+        description: "El SaaS o asesor\xEDa adherida al Convenio de Colaboraci\xF3n Social presenta con su propio certificado tras autorizaci\xF3n/apoderamiento del cliente."
+      },
+      {
+        mode: "custodia_certificado_cliente",
+        risk: "alto",
+        description: "El cliente sube su .p12/.pfx para presentaci\xF3n 1-clic. Requiere cifrado KMS/HSM por tenant, auditor\xEDa y mandato expreso (eIDAS / RGPD)."
+      }
+    ],
+    supported_models_presentacion: PRES_DIRECTA_SUPPORTED_MODELS,
+    supported_models_validacion: SERV_VALI_SUPPORTED_MODELS,
+    model_check: modelCheck
+  };
+}
+function buildPresentacionDirectaPayload(input) {
+  const env = input.environment ?? "preproduction";
+  const modelo = input.modelo.trim().toUpperCase();
+  const ejercicio = input.ejercicio.trim();
+  const periodo = input.periodo.trim().toUpperCase();
+  const cleanedF01 = input.f01_raw.replace(/\r?\n/g, "");
+  const nrc = input.nrc ? input.nrc.trim().toUpperCase() : "";
+  const errors = [];
+  const warnings = [];
+  if (input.service === "presentacion" && !PRES_DIRECTA_SUPPORTED_MODELS.includes(modelo)) {
+    errors.push(
+      TGVI_INFORMATIVAS_MODELS.includes(modelo) ? `Modelo '${modelo}' es una Declaraci\xF3n Informativa: debe presentarse v\xEDa TGVI, no mediante PresBasicaDos.` : `Modelo '${modelo}' no est\xE1 en el listado oficial soportado por PresBasicaDos (v30).`
+    );
+  }
+  if (input.service === "validacion" && !SERV_VALI_SUPPORTED_MODELS.includes(modelo)) {
+    errors.push(`Modelo '${modelo}' no est\xE1 soportado por ServValiDos (v30).`);
+  }
+  if (!/^\d{4}$/.test(ejercicio)) {
+    errors.push(`EJERCICIO ('${ejercicio}') debe tener 4 d\xEDgitos (YYYY).`);
+  }
+  if (periodo && !/^(0[1-9]|1[0-2]|[1-4]T|0A|1P|2P|3P)$/.test(periodo)) {
+    warnings.push(`PERIODO ('${periodo}') no sigue los c\xF3digos habituales (1T..4T, 01..12, 0A, 1P..3P).`);
+  }
+  if (!cleanedF01) {
+    errors.push("F01 (contenido del fichero BOE) no puede estar vac\xEDo.");
+  }
+  if (cleanedF01 !== input.f01_raw) {
+    warnings.push("Se han eliminado autom\xE1ticamente saltos de l\xEDnea CRLF/LF de F01 seg\xFAn especificaci\xF3n AEAT v30.");
+  }
+  if (nrc && nrc.length !== 22) {
+    errors.push(`NRC ('${nrc}') debe tener exactamente 22 caracteres (recibidos: ${nrc.length}).`);
+  }
+  const endpoint = input.service === "presentacion" ? env === "production" ? "https://www1.agenciatributaria.gob.es/wlpl/PFTW-PICW/PresBasicaDos" : "https://prewww1.aeat.es/wlpl/PFTW-PICW/PresBasicaDos" : env === "production" ? "https://www2.agenciatributaria.gob.es/wlpl/PFTW-PICW/ServValiDos" : "https://prewww2.aeat.es/wlpl/PFTW-PICW/ServValiDos";
+  const payload = {
+    MODELO: modelo,
+    EJERCICIO: ejercicio,
+    PERIODO: periodo,
+    F01: cleanedF01
+  };
+  if (input.service === "presentacion" && nrc) {
+    payload.NRC = nrc;
+  }
+  return {
+    valid: errors.length === 0,
+    service: input.service,
+    environment: env,
+    method: "POST",
+    endpoint,
+    headers: {
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    payload,
+    errors,
+    warnings
+  };
+}
 
 // src/index.ts
 var __dirname = dirname(fileURLToPath(import.meta.url));
@@ -21987,7 +22182,7 @@ function normalizeText(value) {
 }
 var server = new McpServer({
   name: "aeat-modelos-mcp",
-  version: "1.0.0"
+  version: "1.1.0"
 });
 server.tool(
   "onboarding_aeat_modelos",
@@ -22317,6 +22512,32 @@ server.tool(
     };
   }
 );
+server.tool(
+  "get_presentacion_directa_spec",
+  "Devuelve la especificaci\xF3n oficial AEAT (v30) de Presentaci\xF3n Directa (PresBasicaDos), Validaci\xF3n previa (ServValiDos), ConsultaExt, modelos soportados vs. TGVI, flujo NRC\u2192Presentaci\xF3n\u2192CSV y arquitecturas de certificado para SaaS.",
+  {
+    model: external_exports.string().optional().describe("C\xF3digo de modelo opcional para comprobar si est\xE1 soportado (ej. '303', '111', '130', '190', '347').")
+  },
+  async ({ model }) => ({
+    content: [{ type: "text", text: JSON.stringify(getPresentacionDirectaSpec(model), null, 2) }]
+  })
+);
+server.tool(
+  "build_presentacion_directa_payload",
+  "Construye y valida de forma determinista el payload JSON oficial (`Content-Type: application/json;charset=UTF-8`) para Presentaci\xF3n Directa (`PresBasicaDos`) o Validaci\xF3n previa (`ServValiDos`), limpiando CRLF de F01 y verificando modelo, ejercicio, periodo y NRC.",
+  {
+    service: external_exports.enum(["presentacion", "validacion"]).default("validacion").describe("'validacion' (ServValiDos, prueba sin presentar) o 'presentacion' (PresBasicaDos)."),
+    environment: external_exports.enum(["preproduction", "production"]).optional().default("preproduction").describe("Entorno destino AEAT (por defecto preproduction)."),
+    modelo: external_exports.string().describe("C\xF3digo del modelo (ej. '303', '111', '115', '130', '202')."),
+    ejercicio: external_exports.string().describe("A\xF1o fiscal YYYY (ej. '2026')."),
+    periodo: external_exports.string().describe("Periodo fiscal (ej. '1T', '2T', '01', '0A')."),
+    f01_raw: external_exports.string().describe("Contenido del fichero BOE de texto plano."),
+    nrc: external_exports.string().optional().describe("NRC de 22 caracteres (solo para 'presentacion' con ingreso).")
+  },
+  async (args) => ({
+    content: [{ type: "text", text: JSON.stringify(buildPresentacionDirectaPayload(args), null, 2) }]
+  })
+);
 server.resource("aeat-onboarding", "aeat://onboarding", async (uri) => ({
   contents: [
     {
@@ -22374,6 +22595,15 @@ server.resource("aeat-sii-overview", "aeat://sii/overview", async (uri) => ({
 - **Plazo SII:** 4 d\xEDas naturales (excluyendo s\xE1bados, domingos y festivos nacionales).
 - **Exoneraciones SII:** no presentan Modelo 390 ni Modelo 347.
 `
+    }
+  ]
+}));
+server.resource("aeat-presentacion-directa", "aeat://presentacion-directa/spec", async (uri) => ({
+  contents: [
+    {
+      uri: uri.href,
+      mimeType: "application/json",
+      text: JSON.stringify(getPresentacionDirectaSpec(), null, 2)
     }
   ]
 }));

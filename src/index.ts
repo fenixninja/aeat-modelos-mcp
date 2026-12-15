@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  buildPresentacionDirectaPayload,
   calculateModel111,
   calculateModel115,
   calculateModel130,
@@ -12,6 +13,7 @@ import {
   calculateModel303,
   determineRequiredModels,
   getFiscalCalendar,
+  getPresentacionDirectaSpec,
   validateSpanishIban,
   validateSpanishTaxId,
 } from "./modelosCore.js";
@@ -60,7 +62,7 @@ function normalizeText(value: string): string {
 
 const server = new McpServer({
   name: "aeat-modelos-mcp",
-  version: "1.0.0",
+  version: "1.1.0",
 });
 
 // 1. onboarding_aeat_modelos
@@ -428,6 +430,36 @@ server.tool(
   }
 );
 
+// 11. get_presentacion_directa_spec
+server.tool(
+  "get_presentacion_directa_spec",
+  "Devuelve la especificación oficial AEAT (v30) de Presentación Directa (PresBasicaDos), Validación previa (ServValiDos), ConsultaExt, modelos soportados vs. TGVI, flujo NRC→Presentación→CSV y arquitecturas de certificado para SaaS.",
+  {
+    model: z.string().optional().describe("Código de modelo opcional para comprobar si está soportado (ej. '303', '111', '130', '190', '347')."),
+  },
+  async ({ model }) => ({
+    content: [{ type: "text", text: JSON.stringify(getPresentacionDirectaSpec(model), null, 2) }],
+  })
+);
+
+// 12. build_presentacion_directa_payload
+server.tool(
+  "build_presentacion_directa_payload",
+  "Construye y valida de forma determinista el payload JSON oficial (`Content-Type: application/json;charset=UTF-8`) para Presentación Directa (`PresBasicaDos`) o Validación previa (`ServValiDos`), limpiando CRLF de F01 y verificando modelo, ejercicio, periodo y NRC.",
+  {
+    service: z.enum(["presentacion", "validacion"]).default("validacion").describe("'validacion' (ServValiDos, prueba sin presentar) o 'presentacion' (PresBasicaDos)."),
+    environment: z.enum(["preproduction", "production"]).optional().default("preproduction").describe("Entorno destino AEAT (por defecto preproduction)."),
+    modelo: z.string().describe("Código del modelo (ej. '303', '111', '115', '130', '202')."),
+    ejercicio: z.string().describe("Año fiscal YYYY (ej. '2026')."),
+    periodo: z.string().describe("Periodo fiscal (ej. '1T', '2T', '01', '0A')."),
+    f01_raw: z.string().describe("Contenido del fichero BOE de texto plano."),
+    nrc: z.string().optional().describe("NRC de 22 caracteres (solo para 'presentacion' con ingreso)."),
+  },
+  async (args) => ({
+    content: [{ type: "text", text: JSON.stringify(buildPresentacionDirectaPayload(args), null, 2) }],
+  })
+);
+
 // MCP Resources
 server.resource("aeat-onboarding", "aeat://onboarding", async (uri) => ({
   contents: [
@@ -490,6 +522,16 @@ server.resource("aeat-sii-overview", "aeat://sii/overview", async (uri) => ({
 - **Plazo SII:** 4 días naturales (excluyendo sábados, domingos y festivos nacionales).
 - **Exoneraciones SII:** no presentan Modelo 390 ni Modelo 347.
 `,
+    },
+  ],
+}));
+
+server.resource("aeat-presentacion-directa", "aeat://presentacion-directa/spec", async (uri) => ({
+  contents: [
+    {
+      uri: uri.href,
+      mimeType: "application/json",
+      text: JSON.stringify(getPresentacionDirectaSpec(), null, 2),
     },
   ],
 }));
